@@ -67,6 +67,7 @@ elif [ ! -e "$codex_config" ] && [ ! -L "$codex_config" ]; then
 fi
 stow -R --ignore='(^|/)config\.toml$' codex
 stow -R opencode   # ~/.config/opencode/cli.json
+stow -R herdr-app  # ~/.config/herdr-app/workbench-corners
 
 # 3. System-level keyd config (needs root: stow the package at /)
 sudo mkdir -p /etc/keyd
