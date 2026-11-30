@@ -1,3 +1,8 @@
 #!/usr/bin/env bash
 
-stow herdr-app
+set -eu
+
+CLONE="$HOME/GitHub/herdr-config"
+
+[[ -d "$CLONE" ]] || gh repo clone reobin/herdr-config "$CLONE"
+"$CLONE/install.sh"
