@@ -53,9 +53,13 @@
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Gestures/
 -- hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
--- macOS-style modifiers: Super on the key closest to Space (swap Alt <-> Super).
+-- macOS-style modifiers and scrolling.
 hl.config({
   input = {
     kb_options = "omarchy:shift_caps_compose,altwin:swap_alt_win",
+    natural_scroll = true,
+    touchpad = {
+      natural_scroll = true,
+    },
   },
 })
