@@ -1,0 +1,3 @@
+[tui.keymap.pager]
+half_page_up = ["alt-u", "ctrl-u"]
+half_page_down = ["alt-d", "ctrl-d"]

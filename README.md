@@ -11,7 +11,7 @@ hypr/.config/hypr/input.lua     -> stowed to ~/.config/hypr/input.lua (user)
 hypr/.config/hypr/bindings.lua  -> stowed to ~/.config/hypr/bindings.lua (user)
 git/.config/git/config          -> stowed to ~/.config/git/config (user)
 nvim/.config/nvim/                -> stowed to ~/.config/nvim (user, LazyVim)
-codex/.codex/config.toml          -> stowed to ~/.codex/config.toml (user)
+scripts/codex-config.toml        -> seeds a private ~/.codex/config.toml on first install
 opencode/.config/opencode/cli.json -> stowed to ~/.config/opencode/cli.json (user)
 starship/.config/starship.toml  -> stowed to ~/.config/starship.toml (user, binary via mise)
 mise/.config/mise/config.toml   -> stowed to ~/.config/mise/config.toml (user)

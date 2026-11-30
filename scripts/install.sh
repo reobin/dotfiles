@@ -29,7 +29,7 @@ fi
 stow -R git        # ~/.config/git/config (aliases, defaults, global ignore)
 
 # Back up local/Omarchy defaults that would block stow (kept, just moved aside).
-for _f in ~/.config/nvim ~/.codex/config.toml ~/.config/opencode/cli.json; do
+for _f in ~/.config/nvim ~/.config/opencode/cli.json; do
   if [ -e "$_f" ] && [ ! -L "$_f" ]; then
     _bak="$_f.omarchy-bak.$(date +%F-%H%M%S)"
     echo "moving legacy $_f aside to $_bak (repo config takes over)"
@@ -38,7 +38,22 @@ for _f in ~/.config/nvim ~/.codex/config.toml ~/.config/opencode/cli.json; do
 done
 unset _f _bak
 stow -R nvim       # ~/.config/nvim (LazyVim)
-stow -R codex      # ~/.codex/config.toml (codex appends per-project trust entries here; leave those uncommitted)
+
+codex_config="$HOME/.codex/config.toml"
+codex_defaults="$DOTFILES/scripts/codex-config.toml"
+mkdir -p "$HOME/.codex"
+if [ -L "$codex_config" ] && [ "$(realpath -m -- "$codex_config")" = "$DOTFILES/codex/.codex/config.toml" ]; then
+  codex_source="$codex_defaults"
+  if [ -f "$codex_config" ]; then
+    codex_source="$codex_config"
+  fi
+  codex_temp=$(mktemp "$HOME/.codex/config.toml.XXXXXXXX")
+  cat "$codex_source" > "$codex_temp"
+  mv -T -- "$codex_temp" "$codex_config"
+elif [ ! -e "$codex_config" ] && [ ! -L "$codex_config" ]; then
+  install -m 600 "$codex_defaults" "$codex_config"
+fi
+stow -R --ignore='(^|/)config\.toml$' codex
 stow -R opencode   # ~/.config/opencode/cli.json
 
 # 3. System-level keyd config (needs root: stow the package at /)

@@ -1,3 +1,4 @@
 *~
 *.swp
 *.swo
+/codex/.codex/config.toml
