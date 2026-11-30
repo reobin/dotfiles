@@ -64,3 +64,5 @@ o.bind("F24", "Browser", focus_or_launch(function(window)
     end
   end
 end, "omarchy-launch-browser"))
+
+o.bind("F19", "Proton Mail", { launch = "proton-mail" })

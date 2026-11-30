@@ -13,8 +13,20 @@ fi
 if ! command -v keyd >/dev/null; then
   omarchy pkg add keyd
 fi
+omarchy pkg add proton-vpn-gtk-app
+omarchy pkg aur add proton-mail-bin
 
 # 2. User-level configs (stow -> $HOME)
+for package in hypr starship mise git nvim codex opencode; do
+  while IFS= read -r -d '' source; do
+    target="$HOME/${source#"$DOTFILES/$package/"}"
+    if [ -L "$target" ] && [ "$(readlink -- "$target")" = "$source" ]; then
+      relative_source=$(realpath -s --relative-to="$(dirname -- "$target")" -- "$source")
+      ln -sfnT -- "$relative_source" "$target"
+    fi
+  done < <(find "$DOTFILES/$package" -mindepth 1 -print0)
+done
+
 stow -R hypr       # ~/.config/hypr/input.lua, bindings.lua
 stow -R starship   # ~/.config/starship.toml (binary via mise)
 stow -R mise       # ~/.config/mise/config.toml
@@ -58,6 +70,9 @@ stow -R opencode   # ~/.config/opencode/cli.json
 
 # 3. System-level keyd config (needs root: stow the package at /)
 sudo mkdir -p /etc/keyd
+if [ -f /etc/keyd/keyd.conf ] && [ ! -L /etc/keyd/keyd.conf ]; then
+  sudo mv /etc/keyd/keyd.conf "/etc/keyd/keyd.conf.bak.$(date +%F-%H%M%S)"
+fi
 sudo stow -R -t / keyd
 
 # 4. Enable + reload
