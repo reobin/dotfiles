@@ -1,0 +1,14 @@
+[tui]
+screen_reader_detection_done = true
+
+[tui.model_availability_nux]
+"gpt-6.1-sol" = 2
+
+# Alt+U / Alt+D scroll half a page (muscle memory from Claude/Pi).
+# The Ctrl+U / Ctrl+D defaults are kept as fallbacks.
+[tui.keymap.pager]
+half_page_up = ["alt-u", "ctrl-u"]
+half_page_down = ["alt-d", "ctrl-d"]
+
+[projects."/home/reobin/dotfiles"]
+trust_level = "trusted"
