@@ -27,3 +27,40 @@ hl.unbind("SUPER + SHIFT + E") -- was: Email (herdr open-repo is cmd-shift-e / a
 hl.unbind("SUPER + SHIFT + N") -- was: Editor (herdr new-space is cmd-shift-n / alt-shift-n)
 hl.unbind("SUPER + SHIFT + P") -- was: Google Photos (herdr palette is cmd-shift-p / alt-shift-p)
 hl.unbind("SUPER + SHIFT + T") -- was: Activity (herdr restore is cmd-shift-t / alt-shift-t)
+
+local function focus_or_launch(matches, command)
+  return function()
+    local workspace = hl.get_active_workspace()
+    local target
+
+    for _, window in ipairs(hl.get_windows()) do
+      if matches(window) then
+        if workspace and window.workspace and window.workspace.id == workspace.id then
+          target = window
+          break
+        end
+        target = target or window
+      end
+    end
+
+    if target then
+      hl.dispatch(hl.dsp.focus({ window = "address:" .. target.address }))
+    else
+      hl.exec_cmd(command)
+    end
+  end
+end
+
+-- keyd maps Tab+J and Tab+K to F23 and F24.
+o.bind("F23", "Herdr", focus_or_launch(function(window)
+  return window.class == "herdr-app"
+end, o.launch("herdr-app")))
+
+o.bind("F24", "Browser", focus_or_launch(function(window)
+  for _, tag in ipairs(window.tags or {}) do
+    local name = tag:gsub("%*$", "")
+    if name == "chromium-based-browser" or name == "firefox-based-browser" then
+      return true
+    end
+  end
+end, "omarchy-launch-browser"))
