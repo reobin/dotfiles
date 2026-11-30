@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Tab keys",
+  "version": "1.0.0",
+  "description": "Switch tabs with Alt+j/k, jump by group with Alt+h/l, reorder them with Alt+shift+j/k, close the rest with Alt+o.",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "switch-next": {
+      "suggested_key": "Alt+J",
+      "description": "Switch to the next tab"
+    },
+    "switch-previous": {
+      "suggested_key": "Alt+K",
+      "description": "Switch to the previous tab"
+    },
+    "switch-group-next": {
+      "description": "Switch to the next group or ungrouped tab"
+    },
+    "switch-group-previous": {
+      "description": "Switch to the previous group or ungrouped tab"
+    },
+    "move-next": {
+      "suggested_key": "Alt+Shift+J",
+      "description": "Move the tab toward the end"
+    },
+    "move-previous": {
+      "suggested_key": "Alt+Shift+K",
+      "description": "Move the tab toward the start"
+    },
+    "close-others": {
+      "description": "Close every other tab"
+    }
+  }
+}
