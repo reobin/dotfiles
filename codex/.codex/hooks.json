@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CODEX_HOME:-$HOME/.codex}/herdr-space-label.sh\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
