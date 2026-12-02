@@ -6,5 +6,6 @@ claude/.claude/hooks/*
 karabiner/.config/karabiner/automatic_backups/
 karabiner/.config/karabiner/focus-solo
 karabiner/.config/karabiner/notif
+karabiner/.config/karabiner/tab-hud
 claude-mods/*/.claude-plugin/types/
 gpui-kit.d.ts

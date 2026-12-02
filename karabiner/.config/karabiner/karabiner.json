@@ -186,6 +186,13 @@
                       "name": "app_launch_layer",
                       "value": 1
                     }
+                  },
+                  {
+                    "send_user_command": {
+                      "payload": {
+                        "command": "down"
+                      }
+                    }
                   }
                 ],
                 "to_after_key_up": [
@@ -193,6 +200,13 @@
                     "set_variable": {
                       "name": "app_launch_layer",
                       "value": 0
+                    }
+                  },
+                  {
+                    "send_user_command": {
+                      "payload": {
+                        "command": "up"
+                      }
                     }
                   }
                 ],

@@ -88,6 +88,38 @@ if command -v swiftc >/dev/null 2>&1; then
   swiftc -O -framework AppKit \
     -o "$HOME/.config/karabiner/notif" \
     "$DOTFILES_DIRECTORY/karabiner/.config/karabiner/notif.swift" || echo "warning: notif build failed" >&2
+  if swiftc -O -framework AppKit \
+    -o "$HOME/.config/karabiner/tab-hud" \
+    "$DOTFILES_DIRECTORY/karabiner/.config/karabiner/tab-hud.swift"; then
+    tab_hud_agent="$HOME/Library/LaunchAgents/dotfiles.tab-hud.plist"
+    mkdir -p "$HOME/Library/LaunchAgents"
+    cat > "$tab_hud_agent" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>dotfiles.tab-hud</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$HOME/.config/karabiner/tab-hud</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ProcessType</key>
+  <string>Interactive</string>
+  <key>LimitLoadToSessionType</key>
+  <string>Aqua</string>
+</dict>
+</plist>
+PLIST
+    launchctl bootout "gui/$(id -u)/dotfiles.tab-hud" >/dev/null 2>&1 || true
+    launchctl bootstrap "gui/$(id -u)" "$tab_hud_agent" || echo "warning: tab-hud agent failed to load" >&2
+  else
+    echo "warning: tab-hud build failed" >&2
+  fi
 fi
 
 if [[ -d "/Applications/Karabiner-Elements.app" ]]; then
