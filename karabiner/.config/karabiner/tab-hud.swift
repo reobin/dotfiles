@@ -11,6 +11,8 @@ let tileSize = CGSize(width: 84, height: 60)
 let tileGap: CGFloat = 5
 let tileRadius: CGFloat = 3.2
 let tilePadding: CGFloat = 9
+// Glass renders past its frame, so tiles flush with the panel edge get their outer corners clipped.
+let panelMargin: CGFloat = 16
 let showDelay: TimeInterval = 0.3
 // Made once: monospacedSystemFont called on every draw eventually returns a font that crashes
 // CoreText ("attempt to insert nil object") after about a thousand draws.
@@ -133,8 +135,8 @@ final class KeyMap {
   private(set) var tiles: [TileView] = []
 
   init() {
-    let width = rows.map { $0.offset + tileSize.width * 5 + tileGap * 4 }.max()!
-    let height = tileSize.height * CGFloat(rows.count) + tileGap * CGFloat(rows.count - 1)
+    let width = rows.map { $0.offset + tileSize.width * 5 + tileGap * 4 }.max()! + panelMargin * 2
+    let height = tileSize.height * CGFloat(rows.count) + tileGap * CGFloat(rows.count - 1) + panelMargin * 2
     view = NSGlassEffectContainerView(frame: CGRect(x: 0, y: 0, width: width, height: height))
     view.spacing = 0
     let content = FlippedView(frame: view.bounds)
@@ -142,8 +144,8 @@ final class KeyMap {
 
     for (row, line) in rows.enumerated() {
       for (column, key) in line.keys.enumerated() {
-        let origin = CGPoint(x: line.offset + CGFloat(column) * (tileSize.width + tileGap),
-                             y: CGFloat(row) * (tileSize.height + tileGap))
+        let origin = CGPoint(x: panelMargin + line.offset + CGFloat(column) * (tileSize.width + tileGap),
+                             y: panelMargin + CGFloat(row) * (tileSize.height + tileGap))
         let glass = NSGlassEffectView(frame: CGRect(origin: origin, size: tileSize))
         glass.cornerRadius = tileRadius
         let tile = TileView(key: key, frame: glass.bounds)
