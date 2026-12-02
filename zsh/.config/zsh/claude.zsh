@@ -1,6 +1,6 @@
 claude() {
   local extra=~/.claude/private-settings.json
-  if [[ -r $extra ]]; then
+  if [[ -r $extra && ${@[(Ie)$extra]} -eq 0 ]]; then
     command claude --settings "$extra" "$@"
   else
     command claude "$@"
