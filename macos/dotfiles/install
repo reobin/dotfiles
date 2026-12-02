@@ -14,7 +14,7 @@ CONFIGS=(
   nvim
   claude
   codex
-  pi
+  opencode
   starship
   surfingkeys
   swiftbar

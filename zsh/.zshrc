@@ -2,6 +2,9 @@ alias cc='claude'
 # The shared Codex daemon retains another terminal's Herdr environment.
 [[ -n ${HC_TERMINAL_ID:-} ]] && alias codex='codex --no-daemon'
 alias c='codex'
+# The shared OpenCode service, which runs plugins, retains another terminal's Herdr environment.
+alias opencode='opencode --standalone'
+alias oc='opencode'
 alias pn='pnpm'
 alias pnx='pnpm dlx'
 alias mup='MISE_MINIMUM_RELEASE_AGE=0 mise up'
