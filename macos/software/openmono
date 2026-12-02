@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+set -eu
+
+# OpenMono Nerd from its latest GitHub release. Re-running updates the fonts.
+(
+  download_directory="$HOME/.cache/openmono"
+  rm -rf "$download_directory"
+  mkdir -p "$download_directory"
+
+  curl -fsSL -o "$download_directory/OpenMonoAll.zip" \
+    https://github.com/anomalyco/openmono/releases/latest/download/OpenMonoAll.zip
+  unzip -q "$download_directory/OpenMonoAll.zip" -d "$download_directory/unzipped"
+
+  find "$download_directory/unzipped" -path '*OpenMonoNerd*' -name '*.ttf' \
+    -exec cp {} "$HOME/Library/Fonts/" \;
+)

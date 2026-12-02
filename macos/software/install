@@ -8,6 +8,7 @@ INSTALL_DIRECTORY="$DOTFILES_DIRECTORY/macos"
 SOFTWARE=(
   gw
   herdr-app
+  openmono
   swiftbar-aws-vpn
 )
 
