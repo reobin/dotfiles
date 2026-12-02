@@ -1,7 +1,8 @@
 import AppKit
 
 // tab-hud: the tab app launch layer's key map, shown while tab is held.
-// Karabiner sends {"command":"down"|"up"} for tab with send_user_command; `tab-hud preview` shows it for 3 seconds.
+// Karabiner sends {"command":"down"|"up"} for tab and {"command":"pick","key":"p"} for a layer key with
+// send_user_command; `tab-hud preview` shows it for 3 seconds.
 
 let layerRule = "Use tab held as an app launch layer"
 let configPath = NSHomeDirectory() + "/.config/karabiner/karabiner.json"
@@ -14,11 +15,16 @@ let tilePadding: CGFloat = 9
 // Glass renders past its frame, so tiles flush with the panel edge get their outer corners clipped.
 let panelMargin: CGFloat = 16
 let showDelay: TimeInterval = 0.3
+let pillHeight: CGFloat = 36
+let pillPadding: CGFloat = 14
+// The pill waits this long after a pick, so an app that opens quickly never flashes it.
+let pillDelay: TimeInterval = 0.25
+let launchTimeout: TimeInterval = 10
 // Made once: monospacedSystemFont called on every draw eventually returns a font that crashes
 // CoreText ("attempt to insert nil object") after about a thousand draws.
 let keyFont = NSFont.monospacedSystemFont(ofSize: 10.5, weight: .regular)
 let nameFont = NSFont.systemFont(ofSize: 14, weight: .semibold)
-let arrowFont = NSFont.systemFont(ofSize: 12, weight: .medium)
+let pillFont = NSFont.systemFont(ofSize: 13, weight: .medium)
 let rows: [(offset: CGFloat, keys: [String])] = [
   (0, ["y", "u", "i", "o", "p"]),
   (22, ["h", "j", "k", "l", ";"]),
@@ -51,7 +57,7 @@ final class Bindings {
     var apps: [String: String] = [:]
     for manipulator in manipulators {
       guard let code = (manipulator["from"] as? [String: Any])?["key_code"] as? String,
-            let command = (manipulator["to"] as? [[String: Any]])?.first?["shell_command"] as? String,
+            let command = (manipulator["to"] as? [[String: Any]])?.lazy.compactMap({ $0["shell_command"] as? String }).first,
             let match = pattern.firstMatch(in: command, range: NSRange(command.startIndex..., in: command))
       else { continue }
       let name = (1...3).compactMap { Range(match.range(at: $0), in: command).map { String(command[$0]) } }.first
@@ -70,7 +76,14 @@ final class TileView: NSView {
   var app: String?
   var isRunning = false
   var isCurrent = false
-  var isPicked = false
+  var isLoading = false {
+    didSet {
+      guard isLoading != oldValue else { return }
+      isLoading ? spinner.startAnimation(nil) : spinner.stopAnimation(nil)
+    }
+  }
+  private let spinner = NSProgressIndicator()
+  private let flash = CALayer()
 
   init(key: String, frame: CGRect) {
     self.key = key
@@ -78,11 +91,34 @@ final class TileView: NSView {
     wantsLayer = true
     layer?.cornerRadius = tileRadius
     layer?.masksToBounds = true
+
+    flash.frame = bounds
+    flash.opacity = 0
+    layer?.addSublayer(flash)
+
+    spinner.style = .spinning
+    spinner.controlSize = .mini
+    spinner.isDisplayedWhenStopped = false
+    spinner.sizeToFit()
+    spinner.setFrameOrigin(CGPoint(x: bounds.maxX - 8 - spinner.frame.width, y: 7))
+    addSubview(spinner)
   }
   required init?(coder: NSCoder) { fatalError() }
 
   override var isFlipped: Bool { true }
   override func viewDidChangeEffectiveAppearance() { needsDisplay = true }
+
+  func press() {
+    effectiveAppearance.performAsCurrentDrawingAppearance {
+      flash.backgroundColor = NSColor.labelColor.withAlphaComponent(0.16).cgColor
+    }
+    let fade = CABasicAnimation(keyPath: "opacity")
+    fade.fromValue = 1
+    fade.toValue = 0
+    fade.duration = 0.18
+    fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+    flash.add(fade, forKey: "press")
+  }
 
   // Names wider than the tile drop leading words first, so "Notion Calendar" reads "Calendar".
   private func fitted(_ name: String, _ attributes: [NSAttributedString.Key: Any], width: CGFloat) -> String {
@@ -121,12 +157,6 @@ final class TileView: NSView {
       NSBezierPath(roundedRect: CGRect(x: tilePadding, y: bounds.maxY - 8, width: width, height: 3),
                    xRadius: 1.5, yRadius: 1.5).fill()
     }
-    if isPicked {
-      let arrow = NSAttributedString(string: "↗", attributes: [
-        .font: arrowFont, .foregroundColor: NSColor.labelColor,
-      ])
-      arrow.draw(at: CGPoint(x: bounds.maxX - 8 - arrow.size().width, y: 6))
-    }
   }
 }
 
@@ -156,44 +186,110 @@ final class KeyMap {
     }
   }
 
-  func refresh(apps: [String: String], picked: String?) {
-    let running = Set(NSWorkspace.shared.runningApplications.compactMap { $0.localizedName?.lowercased() })
+  func tile(for key: String) -> TileView? {
+    tiles.first { $0.key == key }
+  }
+
+  func refresh(apps: [String: String], loading: String?) {
     let frontmost = NSWorkspace.shared.frontmostApplication?.localizedName?.lowercased()
     for tile in tiles {
       tile.app = apps[tile.key]
-      tile.isRunning = tile.app.map { running.contains($0.lowercased()) } ?? false
+      tile.isRunning = tile.app.map(isRunning) ?? false
       tile.isCurrent = tile.app != nil && tile.app?.lowercased() == frontmost
-      tile.isPicked = tile.key == picked
+      tile.isLoading = tile.key == loading
       tile.needsDisplay = true
     }
+  }
+}
+
+func isRunning(_ name: String) -> Bool {
+  NSWorkspace.shared.runningApplications.contains {
+    !$0.isTerminated && $0.localizedName?.caseInsensitiveCompare(name) == .orderedSame
   }
 }
 
 final class HUDPanel: NSPanel {
   override var canBecomeKey: Bool { false }
   override var canBecomeMain: Bool { false }
+
+  init(content: NSView) {
+    super.init(contentRect: content.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    contentView = content
+    level = .popUpMenu
+    collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+    ignoresMouseEvents = true
+    isOpaque = false
+    backgroundColor = .clear
+    hasShadow = false
+    hidesOnDeactivate = false
+    animationBehavior = .none
+  }
+
+  func present(size: CGSize) {
+    let screen = NSScreen.main ?? NSScreen.screens[0]
+    setFrame(CGRect(x: round(screen.frame.midX - size.width / 2), y: round(screen.frame.midY - size.height / 2),
+                    width: size.width, height: size.height), display: true)
+    alphaValue = 0
+    orderFrontRegardless()
+    NSAnimationContext.runAnimationGroup { context in
+      context.duration = 0.09
+      context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+      animator().alphaValue = 1
+    }
+  }
+}
+
+final class Pill {
+  let panel: HUDPanel
+  private let glass = NSGlassEffectView()
+  private let spinner = NSProgressIndicator()
+  private let label = NSTextField(labelWithString: "")
+
+  init() {
+    spinner.style = .spinning
+    spinner.controlSize = .small
+    spinner.sizeToFit()
+    label.font = pillFont
+    label.textColor = .labelColor
+    let content = NSView()
+    content.addSubview(spinner)
+    content.addSubview(label)
+    glass.contentView = content
+    glass.cornerRadius = pillHeight / 2
+    let container = NSView(frame: .zero)
+    container.addSubview(glass)
+    panel = HUDPanel(content: container)
+  }
+
+  func show(opening app: String) {
+    label.stringValue = "Opening \(app)"
+    label.sizeToFit()
+    let width = ceil(pillPadding * 2 + spinner.frame.width + 8 + label.frame.width)
+    glass.frame = CGRect(x: panelMargin, y: panelMargin, width: width, height: pillHeight)
+    spinner.setFrameOrigin(CGPoint(x: pillPadding, y: round((pillHeight - spinner.frame.height) / 2)))
+    label.setFrameOrigin(CGPoint(x: pillPadding + spinner.frame.width + 8, y: round((pillHeight - label.frame.height) / 2)))
+    spinner.startAnimation(nil)
+    panel.present(size: CGSize(width: width + panelMargin * 2, height: pillHeight + panelMargin * 2))
+  }
+
+  func hide() {
+    spinner.stopAnimation(nil)
+    panel.orderOut(nil)
+  }
 }
 
 final class HUD {
   let bindings = Bindings()
   let keyMap = KeyMap()
   let panel: HUDPanel
-  private var picked: String?
-  private var pickClear: DispatchWorkItem?
+  let pill = Pill()
+  private var launching: (key: String, app: String, at: Date)?
+  private var launchEnd: DispatchWorkItem?
+  private var pendingPill: DispatchWorkItem?
   private var pendingShow: DispatchWorkItem?
 
   init() {
-    panel = HUDPanel(contentRect: keyMap.view.frame, styleMask: [.borderless, .nonactivatingPanel],
-                     backing: .buffered, defer: false)
-    panel.contentView = keyMap.view
-    panel.level = .popUpMenu
-    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-    panel.ignoresMouseEvents = true
-    panel.isOpaque = false
-    panel.backgroundColor = .clear
-    panel.hasShadow = false
-    panel.hidesOnDeactivate = false
-    panel.animationBehavior = .none
+    panel = HUDPanel(content: keyMap.view)
 
     let workspace = NSWorkspace.shared.notificationCenter
     workspace.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
@@ -207,23 +303,14 @@ final class HUD {
 
   func show() {
     bindings.reloadIfChanged()
-    picked = nil
-    keyMap.refresh(apps: bindings.apps, picked: nil)
+    keyMap.refresh(apps: bindings.apps, loading: launching?.key)
+    pendingPill?.cancel()
+    pill.hide()
     guard !panel.isVisible else { return }
-    let screen = NSScreen.main ?? NSScreen.screens[0]
-    let size = keyMap.view.frame.size
-    panel.setFrameOrigin(CGPoint(x: round(screen.frame.midX - size.width / 2), y: round(screen.frame.midY - size.height / 2)))
-    panel.alphaValue = 0
-    panel.orderFrontRegardless()
-    NSAnimationContext.runAnimationGroup { context in
-      context.duration = 0.09
-      context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-      panel.animator().alphaValue = 1
-    }
+    panel.present(size: keyMap.view.frame.size)
   }
 
   func hide() {
-    pickClear?.cancel()
     panel.orderOut(nil)
   }
 
@@ -240,35 +327,56 @@ final class HUD {
     pendingShow?.cancel()
     pendingShow = nil
     hide()
+    guard let launching else { return }
+    let show = DispatchWorkItem { [weak self] in self?.pill.show(opening: launching.app) }
+    pendingPill = show
+    DispatchQueue.main.asyncAfter(deadline: .now() + max(0, pillDelay + launching.at.timeIntervalSinceNow), execute: show)
+  }
+
+  func pick(_ key: String) {
+    bindings.reloadIfChanged()
+    guard let app = bindings.apps[key] else { return }
+    if panel.isVisible { keyMap.tile(for: key)?.press() }
+    guard !isRunning(app) else { return }
+
+    endLaunch()
+    launching = (key, app, Date())
+    let end = DispatchWorkItem { [weak self] in self?.endLaunch() }
+    launchEnd = end
+    DispatchQueue.main.asyncAfter(deadline: .now() + launchTimeout, execute: end)
+    redraw()
+  }
+
+  private func endLaunch() {
+    guard launching != nil else { return }
+    launching = nil
+    launchEnd?.cancel()
+    pendingPill?.cancel()
+    pill.hide()
+    redraw()
   }
 
   private func redraw() {
-    if panel.isVisible { keyMap.refresh(apps: bindings.apps, picked: picked) }
+    if panel.isVisible { keyMap.refresh(apps: bindings.apps, loading: launching?.key) }
   }
 
   private func activated(_ name: String?) {
-    guard panel.isVisible, let name else { return }
-    picked = bindings.apps.first { $0.value.caseInsensitiveCompare(name) == .orderedSame }?.key
+    if let name, launching?.app.caseInsensitiveCompare(name) == .orderedSame { endLaunch() }
     redraw()
-    pickClear?.cancel()
-    let clear = DispatchWorkItem { [weak self] in
-      self?.picked = nil
-      self?.redraw()
-    }
-    pickClear = clear
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.26, execute: clear)
   }
 }
 
-func command(from data: Data) -> String? {
+func message(from data: Data) -> (command: String, key: String?)? {
   if let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) {
-    if let dictionary = object as? [String: Any] { return dictionary["command"] as? String }
-    if let string = object as? String { return string }
+    if let dictionary = object as? [String: Any], let command = dictionary["command"] as? String {
+      return (command, dictionary["key"] as? String)
+    }
+    if let string = object as? String { return (string, nil) }
   }
-  return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
+  return String(data: data, encoding: .utf8).map { ($0.trimmingCharacters(in: .whitespacesAndNewlines), nil) }
 }
 
-func listen(_ handle: @escaping (String) -> Void) -> DispatchSourceRead {
+func listen(_ handle: @escaping (String, String?) -> Void) -> DispatchSourceRead {
   let fd = socket(AF_UNIX, SOCK_DGRAM, 0)
   guard fd >= 0 else { fatalError("tab-hud: socket failed: \(String(cString: strerror(errno)))") }
   unlink(socketPath)
@@ -287,7 +395,7 @@ func listen(_ handle: @escaping (String) -> Void) -> DispatchSourceRead {
   source.setEventHandler {
     var buffer = [UInt8](repeating: 0, count: 65536)
     let count = recv(fd, &buffer, buffer.count, 0)
-    if count > 0, let name = command(from: Data(buffer[0..<count])) { handle(name) }
+    if count > 0, let parsed = message(from: Data(buffer[0..<count])) { handle(parsed.command, parsed.key) }
   }
   source.resume()
   return source
@@ -303,10 +411,11 @@ if CommandLine.arguments.dropFirst().first == "preview" {
   app.run()
 }
 
-let receiver = listen { name in
-  switch name {
-  case "down": hud.tabDown()
-  case "up": hud.tabUp()
+let receiver = listen { command, key in
+  switch (command, key) {
+  case ("down", _): hud.tabDown()
+  case ("up", _): hud.tabUp()
+  case ("pick", let key?): hud.pick(key)
   default: break
   }
 }

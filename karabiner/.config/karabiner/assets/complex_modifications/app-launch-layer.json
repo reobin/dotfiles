@@ -61,6 +61,14 @@
           },
           "to": [
             {
+              "send_user_command": {
+                "payload": {
+                  "command": "pick",
+                  "key": "h"
+                }
+              }
+            },
+            {
               "shell_command": "$HOME/.config/karabiner/focus-solo ChatGPT"
             }
           ],
@@ -78,6 +86,14 @@
             "key_code": "j"
           },
           "to": [
+            {
+              "send_user_command": {
+                "payload": {
+                  "command": "pick",
+                  "key": "j"
+                }
+              }
+            },
             {
               "shell_command": "$HOME/.config/karabiner/focus-solo Herdr"
             }
@@ -97,6 +113,14 @@
           },
           "to": [
             {
+              "send_user_command": {
+                "payload": {
+                  "command": "pick",
+                  "key": "k"
+                }
+              }
+            },
+            {
               "shell_command": "$HOME/.config/karabiner/focus-solo Helium"
             }
           ],
@@ -114,6 +138,14 @@
             "key_code": "l"
           },
           "to": [
+            {
+              "send_user_command": {
+                "payload": {
+                  "command": "pick",
+                  "key": "l"
+                }
+              }
+            },
             {
               "shell_command": "$HOME/.config/karabiner/focus-solo Slack"
             }
@@ -133,6 +165,14 @@
           },
           "to": [
             {
+              "send_user_command": {
+                "payload": {
+                  "command": "pick",
+                  "key": "m"
+                }
+              }
+            },
+            {
               "shell_command": "$HOME/.config/karabiner/focus-solo Mail"
             }
           ],
@@ -150,6 +190,14 @@
             "key_code": "n"
           },
           "to": [
+            {
+              "send_user_command": {
+                "payload": {
+                  "command": "pick",
+                  "key": "n"
+                }
+              }
+            },
             {
               "shell_command": "$HOME/.config/karabiner/focus-solo Notion"
             }
@@ -169,6 +217,14 @@
           },
           "to": [
             {
+              "send_user_command": {
+                "payload": {
+                  "command": "pick",
+                  "key": "p"
+                }
+              }
+            },
+            {
               "shell_command": "$HOME/.config/karabiner/focus-solo Spotify"
             }
           ],
@@ -186,6 +242,14 @@
             "key_code": "comma"
           },
           "to": [
+            {
+              "send_user_command": {
+                "payload": {
+                  "command": "pick",
+                  "key": ","
+                }
+              }
+            },
             {
               "shell_command": "$HOME/.config/karabiner/focus-solo 'Notion Calendar'"
             }
