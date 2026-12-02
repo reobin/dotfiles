@@ -133,7 +133,7 @@
           },
           "to": [
             {
-              "shell_command": "$HOME/.config/karabiner/focus-solo 'Proton Mail'"
+              "shell_command": "$HOME/.config/karabiner/focus-solo Mail"
             }
           ],
           "type": "basic"
