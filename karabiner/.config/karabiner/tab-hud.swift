@@ -202,9 +202,24 @@ final class KeyMap {
   }
 }
 
-func isRunning(_ name: String) -> Bool {
-  NSWorkspace.shared.runningApplications.contains {
+func processes(_ name: String) -> [NSRunningApplication] {
+  NSWorkspace.shared.runningApplications.filter {
     !$0.isTerminated && $0.localizedName?.caseInsensitiveCompare(name) == .orderedSame
+  }
+}
+
+func isRunning(_ name: String) -> Bool {
+  !processes(name).isEmpty
+}
+
+// Mail and the like keep running with every window closed, so "open" means a window is on screen.
+func hasWindow(_ name: String) -> Bool {
+  let pids = Set(processes(name).map(\.processIdentifier))
+  guard !pids.isEmpty,
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+  else { return false }
+  return windows.contains {
+    ($0[kCGWindowLayer as String] as? Int) == 0 && ($0[kCGWindowOwnerPID as String] as? pid_t).map(pids.contains) == true
   }
 }
 
@@ -284,7 +299,7 @@ final class HUD {
   let panel: HUDPanel
   let pill = Pill()
   private var launching: (key: String, app: String, at: Date)?
-  private var launchEnd: DispatchWorkItem?
+  private var launchPoll: Timer?
   private var pendingPill: DispatchWorkItem?
   private var pendingShow: DispatchWorkItem?
 
@@ -292,11 +307,8 @@ final class HUD {
     panel = HUDPanel(content: keyMap.view)
 
     let workspace = NSWorkspace.shared.notificationCenter
-    workspace.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
-      let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-      self?.activated(app?.localizedName)
-    }
-    for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+    for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didLaunchApplicationNotification,
+                 NSWorkspace.didTerminateApplicationNotification] {
       workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.redraw() }
     }
   }
@@ -337,20 +349,23 @@ final class HUD {
     bindings.reloadIfChanged()
     guard let app = bindings.apps[key] else { return }
     if panel.isVisible { keyMap.tile(for: key)?.press() }
-    guard !isRunning(app) else { return }
+    guard !hasWindow(app) else { return }
 
     endLaunch()
-    launching = (key, app, Date())
-    let end = DispatchWorkItem { [weak self] in self?.endLaunch() }
-    launchEnd = end
-    DispatchQueue.main.asyncAfter(deadline: .now() + launchTimeout, execute: end)
+    let at = Date()
+    launching = (key, app, at)
+    // No notification fires when a window appears, so poll for it.
+    launchPoll = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+      if hasWindow(app) || -at.timeIntervalSinceNow > launchTimeout { self?.endLaunch() }
+    }
     redraw()
   }
 
   private func endLaunch() {
     guard launching != nil else { return }
     launching = nil
-    launchEnd?.cancel()
+    launchPoll?.invalidate()
+    launchPoll = nil
     pendingPill?.cancel()
     pill.hide()
     redraw()
@@ -358,11 +373,6 @@ final class HUD {
 
   private func redraw() {
     if panel.isVisible { keyMap.refresh(apps: bindings.apps, loading: launching?.key) }
-  }
-
-  private func activated(_ name: String?) {
-    if let name, launching?.app.caseInsensitiveCompare(name) == .orderedSame { endLaunch() }
-    redraw()
   }
 }
 
