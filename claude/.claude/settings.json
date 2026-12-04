@@ -75,5 +75,139 @@
   "terminalProgressBarEnabled": true,
   "remoteControlAtStartup": false,
   "agentPushNotifEnabled": true,
-  "remoteControlEnabled": true
+  "remoteControlEnabled": true,
+  "deniedMcpServers": [
+    {
+      "serverName": "claude.ai Claude Data"
+    },
+    {
+      "serverName": "claude.ai Claude Docs"
+    },
+    {
+      "serverName": "claude.ai Meetings"
+    },
+    {
+      "serverName": "claude.ai Docusign"
+    },
+    {
+      "serverName": "claude.ai Higgsfield"
+    },
+    {
+      "serverName": "claude.ai Sendoso"
+    },
+    {
+      "serverName": "claude.ai Expedia"
+    },
+    {
+      "serverName": "claude.ai monday.com"
+    },
+    {
+      "serverName": "claude.ai Intercom"
+    },
+    {
+      "serverName": "claude.ai Canva"
+    },
+    {
+      "serverName": "claude.ai Box"
+    },
+    {
+      "serverName": "claude.ai Atlassian"
+    },
+    {
+      "serverName": "claude.ai Asana"
+    },
+    {
+      "serverName": "claude.ai Popl"
+    },
+    {
+      "serverName": "claude.ai Clay"
+    },
+    {
+      "serverName": "claude.ai Shiori"
+    },
+    {
+      "serverName": "claude.ai Rippling MCP"
+    },
+    {
+      "serverName": "claude.ai Exa"
+    },
+    {
+      "serverName": "claude.ai Drata"
+    },
+    {
+      "serverName": "claude.ai Pylon"
+    },
+    {
+      "serverName": "claude.ai NetSuite"
+    },
+    {
+      "serverName": "claude.ai Google Slides"
+    },
+    {
+      "serverName": "claude.ai LaunchDarkly"
+    },
+    {
+      "serverName": "claude.ai Gong"
+    },
+    {
+      "serverName": "claude.ai Datadog"
+    },
+    {
+      "serverName": "claude.ai Amplemarket"
+    },
+    {
+      "serverName": "claude.ai Rocketlane"
+    },
+    {
+      "serverName": "claude.ai Wispr Flow"
+    },
+    {
+      "serverName": "claude.ai Google Docs"
+    },
+    {
+      "serverName": "claude.ai Google Sheets"
+    },
+    {
+      "serverName": "claude.ai GitHub MCP"
+    },
+    {
+      "serverName": "claude.ai Datadog (2)"
+    },
+    {
+      "serverName": "claude.ai Reprise"
+    },
+    {
+      "serverName": "claude.ai Mobbin"
+    },
+    {
+      "serverName": "claude.ai Strava"
+    },
+    {
+      "serverName": "claude.ai Fyxer"
+    },
+    {
+      "serverName": "claude.ai Todoist"
+    },
+    {
+      "serverName": "claude.ai Omni Analytics"
+    },
+    {
+      "serverName": "claude.ai Granola"
+    },
+    {
+      "serverName": "claude.ai Mermaid Chart"
+    },
+    {
+      "serverName": "claude.ai tldraw"
+    },
+    {
+      "serverName": "claude.ai HubSpot"
+    },
+    {
+      "serverName": "claude.ai Gmail"
+    },
+    {
+      "serverName": "claude.ai Google Drive"
+    }
+  ]
 }
