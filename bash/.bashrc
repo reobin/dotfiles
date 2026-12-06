@@ -13,5 +13,9 @@ source "$OMARCHY_PATH/default/bash/rc"
 # Make an alias for invoking commands you use constantly
 # alias p='python'
 
+if [[ -n ${HC_TERMINAL_ID:-} ]]; then
+  alias codex='codex --disable daemon_auto_start'
+fi
+
 alias c='codex --approve-for-me'
 alias oc='opencode --auto'
