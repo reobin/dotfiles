@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ${1:-} == --setup ]]; then
+  case ${2:-} in
+    "") providers=(icloud gmail) ;;
+    icloud|gmail) providers=("$2") ;;
+    *) printf 'Usage: %s --setup [icloud|gmail]\n' "$0" >&2; exit 2 ;;
+  esac
+  for provider in "${providers[@]}"; do
+    if [[ $# -eq 1 ]] && secret-tool lookup application aerc provider "$provider" >/dev/null; then
+      printf '%s app password is already in the keyring.\n' "$provider"
+      continue
+    fi
+    read -r -s -p "$provider app password: " password
+    printf '\n'
+    password=${password//[[:space:]]/}
+    if [[ -z $password ]]; then
+      printf 'Enter an app password for %s.\n' "$provider" >&2
+      exit 1
+    fi
+    printf '%s' "$password" |
+      secret-tool store --label="aerc $provider app password" application aerc provider "$provider"
+    unset password
+  done
+  exit
+fi
+
+accounts="${XDG_CONFIG_HOME:-$HOME/.config}/aerc/accounts.conf"
+runtime_accounts=$(mktemp)
+trap 'rm -f -- "$runtime_accounts"' EXIT
+
+sync_script="$(dirname -- "$(realpath -- "$0")")/aerc-unified-sync"
+cached_mbsync="${XDG_CACHE_HOME:-$HOME/.cache}/aerc/unified/bin"
+if ! command -v mbsync >/dev/null && [[ -x $cached_mbsync/mbsync ]]; then
+  export PATH="$cached_mbsync:$PATH"
+fi
+if command -v mbsync >/dev/null && unified_config=$("$sync_script" --prepare); then
+  export NOTMUCH_CONFIG="$unified_config"
+  {
+    printf '[All Inboxes]\nsource = notmuch://\ndefault = INBOX\nenable-maildir = false\n'
+    awk '/^[[:space:]]*from[[:space:]]*=/ { print; exit }' "$accounts"
+    printf 'query-map = %s/queries\n' "$(dirname -- "$unified_config")"
+    printf 'folders-sort = INBOX,Archive,Trash,Junk\n'
+    printf 'check-mail-cmd = %q\ncheck-mail = 5m\ncheck-mail-timeout = 1h\n\n' "$sync_script"
+  } > "$runtime_accounts"
+fi
+
+awk '
+  function write_account(  provider) {
+    if (icloud) provider = "icloud"
+    if (gmail) provider = "gmail"
+    if (provider && !source_credential)
+      print "source-cred-cmd = secret-tool lookup application aerc provider " provider
+    if (provider && !outgoing_credential)
+      print "outgoing-cred-cmd = secret-tool lookup application aerc provider " provider
+    icloud = gmail = source_credential = outgoing_credential = 0
+  }
+  /^[[:space:]]*\[/ { write_account() }
+  /^[[:space:]]*source[[:space:]]*=.*@imap\.mail\.me\.com(:993)?[[:space:]]*$/ { icloud = 1 }
+  /^[[:space:]]*source[[:space:]]*=.*@imap\.gmail\.com(:993)?[[:space:]]*$/ { gmail = 1 }
+  /^[[:space:]]*source-cred-cmd[[:space:]]*=/ { source_credential = 1 }
+  /^[[:space:]]*outgoing-cred-cmd[[:space:]]*=/ { outgoing_credential = 1 }
+  icloud && /^[[:space:]]*copy-to[[:space:]]*=[[:space:]]*Sent[[:space:]]*$/ {
+    print "copy-to = Sent Messages"
+    next
+  }
+  { print }
+  END { write_account() }
+' "$accounts" >> "$runtime_accounts"
+
+aerc -A "$runtime_accounts" "$@"

@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+import argparse
+import configparser
+import fcntl
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from urllib.parse import unquote, urlsplit
+
+
+providers = {"gmail": "imap.gmail.com", "icloud": "imap.mail.me.com"}
+mailboxes = {
+    "gmail": {
+        "INBOX": "INBOX",
+        "Archive": "[Gmail]/All Mail",
+        "Trash": "[Gmail]/Trash",
+        "Junk": "[Gmail]/Spam",
+    },
+    "icloud": {
+        "INBOX": "INBOX",
+        "Archive": "Archive",
+        "Trash": "Deleted Messages",
+        "Junk": "Junk",
+    },
+}
+
+
+def write_config(path, contents):
+    if path.exists() and path.read_text() == contents:
+        return
+    replacement = path.with_suffix(".new")
+    replacement.write_text(contents)
+    replacement.replace(path)
+
+
+def prepare_index(root):
+    config = root / "notmuch.conf"
+    mail = root / "mail"
+    index = root / "index"
+    for provider in providers:
+        (mail / provider).mkdir(parents=True, exist_ok=True)
+    index.mkdir(exist_ok=True)
+    write_config(
+        config,
+        f"[database]\npath={index}\nmail_root={mail}\n"
+        "[new]\ntags=\n"
+        "ignore=.mbsyncstate;.mbsyncstate.journal;.mbsyncstate.new;.mbsyncstate.lock;.uidvalidity\n"
+        "[maildir]\nsynchronize_flags=true\n",
+    )
+    write_config(
+        root / "queries",
+        "INBOX=folder:icloud/INBOX or folder:gmail/INBOX\n"
+        "Archive=folder:icloud/Archive or (folder:gmail/Archive and not folder:gmail/INBOX)\n"
+        "Trash=folder:icloud/Trash or folder:gmail/Trash\n"
+        "Junk=folder:icloud/Junk or folder:gmail/Junk\n",
+    )
+    return config
+
+
+def sync_mail(root, accounts_path):
+    accounts = configparser.ConfigParser(interpolation=None)
+    with accounts_path.open() as file:
+        accounts.read_file(file)
+    sources = {
+        source.hostname: source
+        for account in accounts.values()
+        if (source := urlsplit(account.get("source", ""))).hostname
+    }
+    with tempfile.NamedTemporaryFile(mode="w", dir=root) as config:
+        for provider, host in providers.items():
+            source = sources.get(host)
+            if source is None or not source.username:
+                raise SystemExit(f"The {provider} IMAP login is missing from accounts.conf.")
+            username = unquote(source.username).replace("\\", "\\\\").replace('"', '\\"')
+            maildir = str(root / "mail" / provider).replace("\\", "\\\\").replace('"', '\\"')
+            config.write(
+                f'IMAPAccount {provider}\nHost {host}\nUser "{username}"\n'
+                f'PassCmd "secret-tool lookup application aerc provider {provider}"\n'
+                "TLSType IMAPS\n\n"
+                f"IMAPStore {provider}-remote\nAccount {provider}\n\n"
+                f'MaildirStore {provider}-local\nPath "{maildir}/"\n'
+                f'Inbox "{maildir}/INBOX"\nSubFolders Verbatim\n\n'
+            )
+            for local, remote in mailboxes[provider].items():
+                config.write(
+                    f"Channel {provider}-{local.lower()}\n"
+                    f'Far ":{provider}-remote:{remote}"\n'
+                    f"Near :{provider}-local:{local}\n"
+                    "Sync Pull New Gone Flags\nCreate Near\nExpunge Near\nSyncState *\n\n"
+                )
+        config.flush()
+        return subprocess.run(["mbsync", "-c", config.name, "--all"]).returncode
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Sync the shared Gmail and iCloud folders for aerc.")
+    parser.add_argument("--prepare", action="store_true", help="Return the notmuch config path.")
+    args = parser.parse_args()
+
+    home = Path.home()
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or home / ".cache")
+    config_home = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+    root = cache / "aerc" / "unified"
+    os.umask(0o077)
+    root.mkdir(parents=True, exist_ok=True)
+    with (root / "config.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        config = prepare_index(root)
+        index = ["notmuch", f"--config={config}", "new"]
+        if not (root / "index" / "xapian").exists():
+            subprocess.run([*index, "--quiet"], check=True)
+    if args.prepare:
+        print(config)
+        return 0
+    with (root / "sync.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        sync_result = sync_mail(root, config_home / "aerc" / "accounts.conf")
+        index_result = subprocess.run(index).returncode
+        return sync_result or index_result
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

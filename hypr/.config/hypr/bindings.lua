@@ -51,7 +51,7 @@ local function focus_or_launch(matches, command)
   end
 end
 
--- keyd maps Tab+J and Tab+K to F23 and F24.
+-- keyd maps Tab+J, Tab+K, and Tab+M to F23, F24, and F19.
 o.bind("F23", "Herdr", focus_or_launch(function(window)
   return window.class == "herdr-app"
 end, o.launch("herdr-app")))
@@ -64,3 +64,5 @@ o.bind("F24", "Browser", focus_or_launch(function(window)
     end
   end
 end, "omarchy-launch-browser"))
+
+o.bind("F19", "Mail", { tui = os.getenv("HOME") .. "/dotfiles/scripts/aerc-mail", focus = true })
