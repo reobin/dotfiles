@@ -14,7 +14,6 @@ if ! command -v keyd >/dev/null; then
   omarchy pkg add keyd
 fi
 omarchy pkg add proton-vpn-gtk-app
-omarchy pkg aur add proton-mail-bin
 
 # 2. User-level configs (stow -> $HOME)
 for package in hypr starship mise git nvim codex opencode; do
