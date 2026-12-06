@@ -16,7 +16,7 @@ fi
 omarchy pkg add proton-vpn-gtk-app
 
 # 2. User-level configs (stow -> $HOME)
-for package in hypr starship mise git nvim codex opencode; do
+for package in hypr starship mise git nvim codex opencode stay-awake; do
   while IFS= read -r -d '' source; do
     target="$HOME/${source#"$DOTFILES/$package/"}"
     if [ -L "$target" ] && [ "$(readlink -- "$target")" = "$source" ]; then
@@ -67,6 +67,9 @@ fi
 stow -R --ignore='(^|/)config\.toml$' codex
 stow -R opencode   # ~/.config/opencode/cli.json
 stow -R herdr-app  # ~/.config/herdr-app/workbench-corners
+stow -R stay-awake
+systemctl --user enable stay-awake-lid.service
+systemctl --user restart stay-awake-lid.service
 
 # 3. System-level keyd config (needs root: stow the package at /)
 sudo mkdir -p /etc/keyd

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ac_online=$1
+stay_awake="$HOME/.local/state/omarchy/indicators/stay-awake"
+
+should_inhibit() {
+  [[ -f $stay_awake && -r $ac_online && $(<"$ac_online") == 1 ]]
+}
+
+if [[ ${2:-} == --inhibited ]]; then
+  while should_inhibit; do
+    sleep 1
+  done
+  exit 0
+fi
+
+while true; do
+  if should_inhibit; then
+    systemd-inhibit --no-ask-password --what=handle-lid-switch --mode=block \
+      --who='Omarchy Stay Awake' --why='Stay Awake is on while AC is connected' \
+      "$0" "$ac_online" --inhibited
+  fi
+  sleep 1
+done

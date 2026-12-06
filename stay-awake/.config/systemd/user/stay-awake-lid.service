@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep the laptop awake with the lid closed on AC while Omarchy Stay Awake is on
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/stay-awake-lid /sys/class/power_supply/ACAD/online
+Restart=on-failure
+RestartSec=2s
+
+[Install]
+WantedBy=graphical-session.target
