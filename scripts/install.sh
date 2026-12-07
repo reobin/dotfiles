@@ -28,6 +28,7 @@ for package in hypr starship mise git nvim codex opencode stay-awake; do
 done
 
 stow -R hypr       # ~/.config/hypr/input.lua, bindings.lua
+stow -R aerc
 stow -R starship   # ~/.config/starship.toml (binary via mise)
 stow -R mise       # ~/.config/mise/config.toml
 

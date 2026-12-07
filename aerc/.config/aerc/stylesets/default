@@ -1,0 +1,16 @@
+*.selected.fg = 0
+title.fg = 0
+selector_focused.fg = 0
+
+msglist_*.selected.bg = 8
+msglist_*.selected.fg = 7
+msglist_marked.fg = 0
+msglist_marked.selected.bg = 6
+msglist_marked.selected.fg = 0
+msglist_pill.fg = 0
+
+dirlist_*.selected.bg = 8
+dirlist_*.selected.fg = 7
+border.bg = 8
+border.fg = 8
+statusline_default.dim = false
