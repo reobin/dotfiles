@@ -51,8 +51,12 @@ local function focus_or_launch(matches, command)
   end
 end
 
--- keyd maps Tab+J, Tab+K, and Tab+M to F23, F24, and F19.
-o.bind("F23", "Herdr", focus_or_launch(function(window)
+-- XKB maps both F23 and the dedicated touchpad-off key to XF86TouchpadOff.
+hl.unbind("XF86TouchpadOff")
+o.bind("code:540", "Disable touchpad", "omarchy-device-touchpad off", { locked = true })
+
+-- keyd maps Tab+J, Tab+K, and Tab+M to F23 (code 201), F24, and F19.
+o.bind("code:201", "Herdr", focus_or_launch(function(window)
   return window.class == "herdr-app"
 end, o.launch("herdr-app")))
 
