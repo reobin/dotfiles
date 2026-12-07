@@ -8,6 +8,11 @@
 # (don't mess with these directly, just overwrite them here!)
 source "$OMARCHY_PATH/default/bash/rc"
 
+if [[ -t 2 && ${TERM:-dumb} != dumb ]]; then
+  # Restore the steady underline after programs that change the cursor shape.
+  PROMPT_COMMAND+=('printf "\e[4 q" >&2')
+fi
+
 # Add your own exports, aliases, and functions here.
 #
 # Make an alias for invoking commands you use constantly
