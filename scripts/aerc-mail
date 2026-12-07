@@ -29,8 +29,9 @@ fi
 accounts="${XDG_CONFIG_HOME:-$HOME/.config}/aerc/accounts.conf"
 runtime_accounts=$(mktemp)
 runtime_binds=
-binds_args=()
-trap 'rm -f -- "$runtime_accounts" ${runtime_binds:+"$runtime_binds"}' EXIT
+runtime_config=
+config_args=()
+trap 'rm -f -- "$runtime_accounts" ${runtime_binds:+"$runtime_binds"} ${runtime_config:+"$runtime_config"}' EXIT
 
 sync_script="$(dirname -- "$(realpath -- "$0")")/aerc-unified-sync"
 cached_mbsync="${XDG_CACHE_HOME:-$HOME/.cache}/aerc/unified/bin"
@@ -54,15 +55,27 @@ if command -v mbsync >/dev/null && unified_config=$("$sync_script" --prepare); t
   cat >> "$runtime_binds" <<'EOF'
 
 [messages:account=^All Inboxes$]
-d = :choose -o y 'Move this message to Trash?' 'pipe -m "$AERC_UNIFIED_SYNC" --action trash'<Enter>
-D = :pipe -m "$AERC_UNIFIED_SYNC" --action trash<Enter>
-a = :pipe -m "$AERC_UNIFIED_SYNC" --action archive<Enter>
+d = :choose -o y 'Move selected messages to Trash?' 'pipe -bm systemd-cat -t aerc-trash --stderr-priority=err "$AERC_UNIFIED_SYNC" --action trash'<Enter>
+D = :pipe -bm systemd-cat -t aerc-trash --stderr-priority=err "$AERC_UNIFIED_SYNC" --action trash<Enter>
+a = :pipe -bm systemd-cat -t aerc-archive --stderr-priority=err "$AERC_UNIFIED_SYNC" --action archive<Enter>
 
 [view:account=^All Inboxes$]
-D = :pipe -m "$AERC_UNIFIED_SYNC" --action trash<Enter>
-A = :pipe -m "$AERC_UNIFIED_SYNC" --action archive<Enter>
+D = :pipe -bm systemd-cat -t aerc-trash --stderr-priority=err "$AERC_UNIFIED_SYNC" --action trash<Enter>
+A = :pipe -bm systemd-cat -t aerc-archive --stderr-priority=err "$AERC_UNIFIED_SYNC" --action archive<Enter>
 EOF
-  binds_args=(-B "$runtime_binds")
+  config_args=(-B "$runtime_binds")
+  config="${accounts%/*}/aerc.conf"
+  if [[ -f $config ]]; then
+    runtime_config=$(mktemp)
+    cat "$config" > "$runtime_config"
+    cat >> "$runtime_config" <<'EOF'
+
+[ui:account=All Inboxes]
+index-columns = flags:4,name<20%,subject,date>=
+column-subject = {{range .Labels}}{{if eq . "action-pending"}}[Pending] {{end}}{{end}}{{.ThreadPrefix}}{{.Subject}}
+EOF
+    config_args+=(-C "$runtime_config")
+  fi
 fi
 
 awk '
@@ -88,4 +101,4 @@ awk '
   END { write_account() }
 ' "$accounts" >> "$runtime_accounts"
 
-aerc -A "$runtime_accounts" "${binds_args[@]}" "$@"
+aerc -A "$runtime_accounts" "${config_args[@]}" "$@"
