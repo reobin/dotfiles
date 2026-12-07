@@ -28,7 +28,9 @@ fi
 
 accounts="${XDG_CONFIG_HOME:-$HOME/.config}/aerc/accounts.conf"
 runtime_accounts=$(mktemp)
-trap 'rm -f -- "$runtime_accounts"' EXIT
+runtime_binds=
+binds_args=()
+trap 'rm -f -- "$runtime_accounts" ${runtime_binds:+"$runtime_binds"}' EXIT
 
 sync_script="$(dirname -- "$(realpath -- "$0")")/aerc-unified-sync"
 cached_mbsync="${XDG_CACHE_HOME:-$HOME/.cache}/aerc/unified/bin"
@@ -44,6 +46,23 @@ if command -v mbsync >/dev/null && unified_config=$("$sync_script" --prepare); t
     printf 'folders-sort = INBOX,Archive,Trash,Junk\n'
     printf 'check-mail-cmd = %q\ncheck-mail = 5m\ncheck-mail-timeout = 1h\n\n' "$sync_script"
   } > "$runtime_accounts"
+  export AERC_UNIFIED_SYNC="$sync_script"
+  binds="${accounts%/*}/binds.conf"
+  [[ -f $binds ]] || binds=/usr/share/aerc/binds.conf
+  runtime_binds=$(mktemp)
+  cat "$binds" > "$runtime_binds"
+  cat >> "$runtime_binds" <<'EOF'
+
+[messages:account=^All Inboxes$]
+d = :choose -o y 'Move this message to Trash?' 'pipe -m "$AERC_UNIFIED_SYNC" --action trash'<Enter>
+D = :pipe -m "$AERC_UNIFIED_SYNC" --action trash<Enter>
+a = :pipe -m "$AERC_UNIFIED_SYNC" --action archive<Enter>
+
+[view:account=^All Inboxes$]
+D = :pipe -m "$AERC_UNIFIED_SYNC" --action trash<Enter>
+A = :pipe -m "$AERC_UNIFIED_SYNC" --action archive<Enter>
+EOF
+  binds_args=(-B "$runtime_binds")
 fi
 
 awk '
@@ -69,4 +88,4 @@ awk '
   END { write_account() }
 ' "$accounts" >> "$runtime_accounts"
 
-aerc -A "$runtime_accounts" "$@"
+aerc -A "$runtime_accounts" "${binds_args[@]}" "$@"

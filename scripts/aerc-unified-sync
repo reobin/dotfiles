@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
 import argparse
 import configparser
+from email import policy
+from email.parser import BytesHeaderParser
 import fcntl
+import imaplib
+import json
 import os
 from pathlib import Path
+import re
+import ssl
 import subprocess
+import sys
 import tempfile
 from urllib.parse import unquote, urlsplit
 
@@ -58,15 +65,19 @@ def prepare_index(root):
     return config
 
 
-def sync_mail(root, accounts_path):
+def account_sources(accounts_path):
     accounts = configparser.ConfigParser(interpolation=None)
     with accounts_path.open() as file:
         accounts.read_file(file)
-    sources = {
+    return {
         source.hostname: source
         for account in accounts.values()
         if (source := urlsplit(account.get("source", ""))).hostname
     }
+
+
+def sync_mail(root, accounts_path):
+    sources = account_sources(accounts_path)
     with tempfile.NamedTemporaryFile(mode="w", dir=root) as config:
         for provider, host in providers.items():
             source = sources.get(host)
@@ -93,9 +104,86 @@ def sync_mail(root, accounts_path):
         return subprocess.run(["mbsync", "-c", config.name, "--all"]).returncode
 
 
+def normalized_message(message):
+    return message.replace(b"\r\n", b"\n").rstrip(b"\n")
+
+
+def imap_result(result):
+    status, data = result
+    if status != "OK":
+        raise imaplib.IMAP4.error("The server rejected the operation.")
+    return data
+
+
+def matching_uid(connection, message_id, message):
+    matches = []
+    uids = imap_result(connection.uid("SEARCH", None, "HEADER", "Message-ID", f'"{message_id}"'))
+    for uid in uids[0].split():
+        response = imap_result(connection.uid("FETCH", uid, "(BODY.PEEK[])"))
+        if any(isinstance(part, tuple) and normalized_message(part[1]) == message for part in response):
+            matches.append(uid)
+    if len(matches) > 1:
+        raise ValueError("Multiple identical messages match in the server folder.")
+    return matches[0] if matches else None
+
+
+def apply_action(action, root, config, accounts_path):
+    raw = sys.stdin.buffer.read()
+    if raw.startswith(b"From "):
+        raise ValueError("Select one message at a time in All Inboxes.")
+    ids = BytesHeaderParser(policy=policy.default).parsebytes(raw).get_all("Message-ID", [])
+    if len(ids) != 1 or not re.fullmatch(r'<[!-~]+>', ids[0]) or any(c in ids[0] for c in '\\"'):
+        raise ValueError("The selected message has no usable Message-ID.")
+    message_id = ids[0]
+    message = normalized_message(raw)
+    files = json.loads(subprocess.check_output(
+        ["notmuch", f"--config={config}", "search", "--format=json", "--output=files", "--", f'id:"{message_id[1:-1]}"']
+    ))
+    origin = set()
+    for path in map(Path, files):
+        for provider in providers:
+            if path.parent.parent == root / "mail" / provider / "INBOX" and path.is_file():
+                if normalized_message(path.read_bytes()) == message:
+                    origin.add(provider)
+    if len(origin) != 1:
+        raise ValueError("Could not identify one source inbox. Use the iCloud or Gmail tab for this message.")
+    provider = origin.pop()
+    source = account_sources(accounts_path)[providers[provider]]
+    if source.scheme != "imaps" or not source.username:
+        raise ValueError(f"The {provider} account needs an IMAPS login.")
+    password = subprocess.check_output(["secret-tool", "lookup", "application", "aerc", "provider", provider]).decode().rstrip("\n")
+    dest = mailboxes[provider]["Trash" if action == "trash" else "Archive"]
+    with imaplib.IMAP4_SSL(source.hostname, source.port or 993, ssl_context=ssl.create_default_context(), timeout=20) as connection:
+        imap_result(connection.login(unquote(source.username), password))
+        capabilities = imap_result(connection.capability())[0].split()
+        already_copied = False
+        if provider == "icloud":
+            if b"UIDPLUS" not in capabilities:
+                raise ValueError("iCloud cannot remove an individual message safely.")
+            imap_result(connection.select(f'"{dest}"', readonly=True))
+            already_copied = matching_uid(connection, message_id, message) is not None
+        imap_result(connection.select("INBOX"))
+        uid = matching_uid(connection, message_id, message)
+        if uid is None:
+            raise ValueError("The selected message no longer matches the server Inbox. Refresh All Inboxes first.")
+        if provider == "icloud":
+            if not already_copied:
+                imap_result(connection.uid("COPY", uid, f'"{dest}"'))
+            imap_result(connection.uid("STORE", uid, "+FLAGS.SILENT", r"(\Deleted)"))
+            imap_result(connection.uid("EXPUNGE", uid))
+        elif action == "archive" and b"X-GM-EXT-1" in capabilities:
+            imap_result(connection.uid("STORE", uid, "-X-GM-LABELS", r"(\Inbox)"))
+        elif action == "trash" and b"MOVE" in capabilities:
+            imap_result(connection.uid("MOVE", uid, f'"{dest}"'))
+        else:
+            raise ValueError(f"Gmail does not support this {action} operation over IMAP.")
+    print(f"{provider}: {'moved to Trash' if action == 'trash' else 'archived'}.", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Sync the shared Gmail and iCloud folders for aerc.")
     parser.add_argument("--prepare", action="store_true", help="Return the notmuch config path.")
+    parser.add_argument("--action", choices=("trash", "archive"), help="Act on the selected Inbox message from stdin.")
     args = parser.parse_args()
 
     home = Path.home()
@@ -115,7 +203,14 @@ def main():
         return 0
     with (root / "sync.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        sync_result = sync_mail(root, config_home / "aerc" / "accounts.conf")
+        accounts_path = config_home / "aerc" / "accounts.conf"
+        if args.action:
+            try:
+                apply_action(args.action, root, config, accounts_path)
+            except (KeyError, OSError, ValueError, imaplib.IMAP4.error, subprocess.CalledProcessError) as error:
+                print(f"{args.action}: {error}", file=sys.stderr)
+                return 1
+        sync_result = sync_mail(root, accounts_path)
         index_result = subprocess.run(index).returncode
         return sync_result or index_result
 
