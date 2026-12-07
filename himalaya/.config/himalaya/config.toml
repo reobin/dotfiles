@@ -1,22 +1,18 @@
-[accounts.proton]
+[accounts.icloud]
 email = "me@reobin.dev"
 display-name = "reobin"
 default = true
+mailbox.alias.inbox = "Inbox"
+mailbox.alias.sent = "Sent Messages"
+mailbox.alias.drafts = "Drafts"
+mailbox.alias.trash = "Trash"
 
-imap.server = "imap://127.0.0.1:1143"
-imap.starttls = true
-imap.tls.cert = "/Users/reobin/.config/himalaya/proton-bridge-cert.pem"
-imap.sasl.login.username = "me@reobin.dev"
-imap.sasl.login.password.command = "security find-generic-password -a 'me@reobin.dev' -s 'hermes-proton-bridge' -w"
+imap.server = "imap.mail.me.com"
+imap.sort.fallback = true
+imap.sasl.plain.username = "me@reobin.dev"
+imap.sasl.plain.password.command = "security find-generic-password -a 'me@reobin.dev' -s 'hermes-icloud-caldav' -w"
 
-smtp.server = "smtp://127.0.0.1:1025"
+smtp.server = "smtp://smtp.mail.me.com:587"
 smtp.starttls = true
-smtp.tls.cert = "/Users/reobin/.config/himalaya/proton-bridge-cert.pem"
-smtp.sasl.login.username = "me@reobin.dev"
-smtp.sasl.login.password.command = "security find-generic-password -a 'me@reobin.dev' -s 'hermes-proton-bridge' -w"
-
-[mailbox.alias]
-inbox = "INBOX"
-sent = "Sent"
-drafts = "Drafts"
-trash = "Trash"
+smtp.sasl.plain.username = "me@reobin.dev"
+smtp.sasl.plain.password.command = "security find-generic-password -a 'me@reobin.dev' -s 'hermes-icloud-caldav' -w"
