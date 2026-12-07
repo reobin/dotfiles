@@ -69,4 +69,7 @@ o.bind("F24", "Browser", focus_or_launch(function(window)
   end
 end, "omarchy-launch-browser"))
 
-o.bind("F19", "Mail", { tui = os.getenv("HOME") .. "/dotfiles/scripts/aerc-mail", focus = true })
+o.bind("F19", "Mail", {
+  launch = [[foot --app-id=org.omarchy.aerc-mail --title=aerc-mail --font="JetBrainsMono Nerd Font:size=12" "$HOME/dotfiles/scripts/aerc-mail"]],
+  focus = "^org[.]omarchy[.]aerc-mail$",
+})
