@@ -7,6 +7,7 @@ return {
   end,
   opts = {
     options = {
+      theme = "sage",
       component_separators = "",
       section_separators = "",
     },
