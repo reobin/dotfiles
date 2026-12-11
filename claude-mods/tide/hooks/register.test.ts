@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { ansi, elapsed, human, limitLabel, modeLabel, palette, percentColor, resetIn, riseMs, tone, toReading, wave } from './format'
+import { ansi, contextColor, contextTone, elapsed, human, limitLabel, modeLabel, palette, resetIn, riseMs, tone, toReading, wave } from './format'
 
 const footer = (columns: number, modes: string[] = []) => ({
   plugin: 'tide',
@@ -146,13 +146,19 @@ test('wave stays green and brightens from dim troughs to bright crests', () => {
   }
 })
 
-test('percent flashes on a rise, then settles', () => {
-  expect(percentColor(50, { frame: 0, rise: { from: 30, age: 0 } })).toBe(ansi.whiteBright)
-  expect(percentColor(50, { frame: 0, rise: { from: 30, age: riseMs } })).toBe(ansi.green)
+test('context tone follows absolute size, not share of the window', () => {
+  expect(contextTone(199_999)).toBe(palette.calm)
+  expect(contextTone(200_000)).toBe(palette.warm)
+  expect(contextTone(300_000)).toBe(palette.hot)
 })
 
-test('percent pulses when hot', () => {
-  expect(new Set(Array.from({ length: 12 }, (_, f) => percentColor(90, { frame: f, rise: null })))).toEqual(
+test('context flashes on a rise, then settles', () => {
+  expect(contextColor(150_000, { frame: 0, rise: { from: 100_000, age: 0 } })).toBe(ansi.whiteBright)
+  expect(contextColor(150_000, { frame: 0, rise: { from: 100_000, age: riseMs } })).toBe(ansi.green)
+})
+
+test('context pulses when hot', () => {
+  expect(new Set(Array.from({ length: 12 }, (_, f) => contextColor(400_000, { frame: f, rise: null })))).toEqual(
     new Set([ansi.red, ansi.redBright]),
   )
 })

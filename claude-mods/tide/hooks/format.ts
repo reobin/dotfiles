@@ -49,10 +49,20 @@ const brighter: Record<string, string> = {
 
 export type Glow = { frame: number; rise: { from: number; age: number } | null }
 
-export function percentColor(percent: number, glow: Glow): string {
+// every turn re-reads the whole context, so absolute size, not share of the window, is what costs
+export const contextWarm = 200_000
+export const contextHot = 300_000
+
+export function contextTone(tokens: number): string {
+  if (tokens >= contextHot) return palette.hot
+  if (tokens >= contextWarm) return palette.warm
+  return palette.calm
+}
+
+export function contextColor(tokens: number, glow: Glow): string {
   if (glow.rise !== null && glow.rise.age < riseMs / 3) return ansi.whiteBright
-  const base = tone(percent)
-  if (percent >= 85 && Math.floor(glow.frame / 6) % 2 === 1) return brighter[base] ?? base
+  const base = contextTone(tokens)
+  if (tokens >= contextHot && Math.floor(glow.frame / 6) % 2 === 1) return brighter[base] ?? base
   return base
 }
 

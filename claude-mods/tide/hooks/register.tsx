@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import type { Glow } from './format'
-import { elapsed, human, limitLabel, modeLabel, palette, percentColor, resetIn, riseMs, tone, toReading, wave } from './format'
+import { contextColor, elapsed, human, limitLabel, modeLabel, palette, resetIn, riseMs, tone, toReading, wave } from './format'
 
 const reading = atom({ plugin: 'tide', key: 'reading' } as const, null)
 const frame = atom({ plugin: 'tide', key: 'frame' } as const, 0)
@@ -141,7 +141,7 @@ export const register: Register = on => {
       <Box flexDirection="row" gap={2}>
         {e.props.modes.length > 0 && <Text color={palette.quiet}>{e.props.modes.join(' & ')}</Text>}
         <Box flexDirection="row">
-          <Text color={percentColor(r.percent, g)} bold>{human(r.tokens)}</Text>
+          <Text color={contextColor(r.tokens, g)} bold>{human(r.tokens)}</Text>
           <Text color={palette.quiet}>/{human(r.window)}</Text>
         </Box>
         {r.limits.map(l => {
