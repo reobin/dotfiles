@@ -17,7 +17,7 @@ omarchy pkg add proton-vpn-gtk-app
 omarchy pkg add isync
 
 # 2. User-level configs (stow -> $HOME)
-for package in hypr starship mise git nvim codex opencode stay-awake; do
+for package in hypr starship mise git nvim stay-awake; do
   while IFS= read -r -d '' source; do
     target="$HOME/${source#"$DOTFILES/$package/"}"
     if [ -L "$target" ] && [ "$(readlink -- "$target")" = "$source" ]; then
@@ -42,7 +42,7 @@ fi
 stow -R git        # ~/.config/git/config (aliases, defaults, global ignore)
 
 # Back up local/Omarchy defaults that would block stow (kept, just moved aside).
-for _f in ~/.config/nvim ~/.config/opencode/cli.json; do
+for _f in ~/.config/nvim; do
   if [ -e "$_f" ] && [ ! -L "$_f" ]; then
     _bak="$_f.omarchy-bak.$(date +%F-%H%M%S)"
     echo "moving legacy $_f aside to $_bak (repo config takes over)"
@@ -52,22 +52,6 @@ done
 unset _f _bak
 stow -R nvim       # ~/.config/nvim (LazyVim)
 
-codex_config="$HOME/.codex/config.toml"
-codex_defaults="$DOTFILES/scripts/codex-config.toml"
-mkdir -p "$HOME/.codex"
-if [ -L "$codex_config" ] && [ "$(realpath -m -- "$codex_config")" = "$DOTFILES/codex/.codex/config.toml" ]; then
-  codex_source="$codex_defaults"
-  if [ -f "$codex_config" ]; then
-    codex_source="$codex_config"
-  fi
-  codex_temp=$(mktemp "$HOME/.codex/config.toml.XXXXXXXX")
-  cat "$codex_source" > "$codex_temp"
-  mv -T -- "$codex_temp" "$codex_config"
-elif [ ! -e "$codex_config" ] && [ ! -L "$codex_config" ]; then
-  install -m 600 "$codex_defaults" "$codex_config"
-fi
-stow -R --ignore='(^|/)config\.toml$' codex
-stow -R opencode   # ~/.config/opencode/cli.json
 stow -R herdr-app  # ~/.config/herdr-app/workbench-corners
 stow -R stay-awake
 systemctl --user enable stay-awake-lid.service

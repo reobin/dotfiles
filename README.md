@@ -11,8 +11,6 @@ hypr/.config/hypr/input.lua     -> stowed to ~/.config/hypr/input.lua (user)
 hypr/.config/hypr/bindings.lua  -> stowed to ~/.config/hypr/bindings.lua (user)
 git/.config/git/config          -> stowed to ~/.config/git/config (user)
 nvim/.config/nvim/                -> stowed to ~/.config/nvim (user, LazyVim)
-scripts/codex-config.toml        -> seeds a private ~/.codex/config.toml on first install
-opencode/.config/opencode/cli.json -> stowed to ~/.config/opencode/cli.json (user)
 starship/.config/starship.toml  -> stowed to ~/.config/starship.toml (user, binary via mise)
 mise/.config/mise/config.toml   -> stowed to ~/.config/mise/config.toml (user)
 keyd/etc/keyd/keyd.conf         -> stowed to /etc/keyd/keyd.conf (system, needs sudo)
@@ -32,6 +30,8 @@ cd ~/dotfiles
 git checkout omarchy
 ./scripts/install.sh
 ```
+
+Coding agents' config (Codex, OpenCode, Pi) comes from the private `~/ai` repo: clone it to `~/ai` and run its `./init`.
 
 What the script does: installs `stow` + `keyd`, runs `stow hypr git starship mise`, runs `sudo stow -t / keyd`, enables/starts keyd, reloads Hyprland, bootstraps `mise`.
 
