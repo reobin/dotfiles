@@ -67,6 +67,7 @@
     "defaultEnvironmentId": "env_01FEEXG2YVgrSU375srfc8oT"
   },
   "tui": "fullscreen",
+  "maxProseWidth": 80,
   "autoMemoryEnabled": false,
   "skipWorkflowUsageWarning": true,
   "theme": "auto",
