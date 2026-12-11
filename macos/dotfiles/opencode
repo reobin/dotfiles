@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-
-# ~/ai/init links AGENTS.md into ~/.config/opencode, so it has to stay a real
-# directory rather than a symlink into this repo.
-
-stow --no-folding opencode

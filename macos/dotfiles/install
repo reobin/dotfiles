@@ -12,9 +12,6 @@ CONFIGS=(
   karabiner
   mise
   nvim
-  claude
-  codex
-  opencode
   starship
   surfingkeys
   swiftbar
