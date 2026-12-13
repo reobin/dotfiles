@@ -47,6 +47,9 @@ binds="${accounts%/*}/binds.conf"
 cat "$binds" > "$runtime_binds"
 cat >> "$runtime_binds" <<'EOF'
 
+[messages]
+<C-r> = :check-mail<Enter>
+
 [view]
 \[p = :prev-part<Enter>
 \]p = :next-part<Enter>
