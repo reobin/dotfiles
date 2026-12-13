@@ -1,5 +1,7 @@
 [tools]
 bun = "latest"
+elixir = "latest"
+erlang = "latest"
 gh = "latest"
 node = "lts"
 starship = "latest"

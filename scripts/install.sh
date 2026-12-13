@@ -15,6 +15,7 @@ if ! command -v keyd >/dev/null; then
 fi
 omarchy pkg add proton-vpn-gtk-app
 omarchy pkg add isync
+omarchy pkg add slack-desktop
 
 # 2. User-level configs (stow -> $HOME)
 for package in hypr starship mise git nvim stay-awake; do
