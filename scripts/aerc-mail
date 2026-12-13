@@ -28,10 +28,29 @@ fi
 
 accounts="${XDG_CONFIG_HOME:-$HOME/.config}/aerc/accounts.conf"
 runtime_accounts=$(mktemp)
-runtime_binds=
-runtime_config=
-config_args=()
-trap 'rm -f -- "$runtime_accounts" ${runtime_binds:+"$runtime_binds"} ${runtime_config:+"$runtime_config"}' EXIT
+runtime_binds=$(mktemp)
+runtime_config=$(mktemp)
+config_args=(-B "$runtime_binds" -C "$runtime_config")
+trap 'rm -f -- "$runtime_accounts" "$runtime_binds" "$runtime_config"' EXIT
+
+config="${accounts%/*}/aerc.conf"
+[[ -f $config ]] || config=/usr/share/aerc/aerc.conf
+cat "$config" > "$runtime_config"
+cat >> "$runtime_config" <<'EOF'
+
+[viewer]
+alternatives = text/html,text/plain
+EOF
+
+binds="${accounts%/*}/binds.conf"
+[[ -f $binds ]] || binds=/usr/share/aerc/binds.conf
+cat "$binds" > "$runtime_binds"
+cat >> "$runtime_binds" <<'EOF'
+
+[view]
+\[p = :prev-part<Enter>
+\]p = :next-part<Enter>
+EOF
 
 sync_script="$(dirname -- "$(realpath -- "$0")")/aerc-unified-sync"
 cached_mbsync="${XDG_CACHE_HOME:-$HOME/.cache}/aerc/unified/bin"
@@ -48,10 +67,6 @@ if command -v mbsync >/dev/null && unified_config=$("$sync_script" --prepare); t
     printf 'check-mail-cmd = %q\ncheck-mail = 5m\ncheck-mail-timeout = 1h\n\n' "$sync_script"
   } > "$runtime_accounts"
   export AERC_UNIFIED_SYNC="$sync_script"
-  binds="${accounts%/*}/binds.conf"
-  [[ -f $binds ]] || binds=/usr/share/aerc/binds.conf
-  runtime_binds=$(mktemp)
-  cat "$binds" > "$runtime_binds"
   cat >> "$runtime_binds" <<'EOF'
 
 [messages:account=^All Inboxes$]
@@ -63,19 +78,12 @@ a = :pipe -bm systemd-cat -t aerc-archive --stderr-priority=err "$AERC_UNIFIED_S
 D = :pipe -bm systemd-cat -t aerc-trash --stderr-priority=err "$AERC_UNIFIED_SYNC" --action trash<Enter>
 A = :pipe -bm systemd-cat -t aerc-archive --stderr-priority=err "$AERC_UNIFIED_SYNC" --action archive<Enter>
 EOF
-  config_args=(-B "$runtime_binds")
-  config="${accounts%/*}/aerc.conf"
-  if [[ -f $config ]]; then
-    runtime_config=$(mktemp)
-    cat "$config" > "$runtime_config"
-    cat >> "$runtime_config" <<'EOF'
+  cat >> "$runtime_config" <<'EOF'
 
 [ui:account=All Inboxes]
 index-columns = flags:4,name<20%,subject,date>=
 column-subject = {{range .Labels}}{{if eq . "action-pending"}}[Pending] {{end}}{{end}}{{.ThreadPrefix}}{{.Subject}}
 EOF
-    config_args+=(-C "$runtime_config")
-  fi
 fi
 
 awk '
