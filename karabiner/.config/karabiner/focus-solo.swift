@@ -4,10 +4,12 @@ import AppKit
 let arguments = CommandLine.arguments
 guard arguments.count >= 2 else { exit(1) }
 let target = arguments[1]
-let dryRun = arguments.count >= 3 && arguments[2] == "--dry-run"
+let dryRun = arguments.contains("--dry-run")
+let bundleID = arguments.count >= 4 && arguments[2] == "--bundle-id" ? arguments[3] : nil
 
 func isTarget(_ app: NSRunningApplication) -> Bool {
-  app.localizedName?.localizedCaseInsensitiveCompare(target) == .orderedSame
+  if let bundleID { return app.bundleIdentifier == bundleID }
+  return app.localizedName?.localizedCaseInsensitiveCompare(target) == .orderedSame
 }
 
 func findTarget() -> NSRunningApplication? {
@@ -32,16 +34,22 @@ func waitActive(_ app: NSRunningApplication, timeout: TimeInterval) {
   }
 }
 
-if dryRun {
-  if let app = findTarget() { print(app.localizedName ?? target) }
-  exit(0)
+func applicationURL() -> URL? {
+  if let bundleID { return NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) }
+  let home = FileManager.default.homeDirectoryForCurrentUser.path
+  let candidates = ["/Applications/\(target).app", "/System/Applications/\(target).app", "\(home)/Applications/\(target).app"]
+  return candidates.map({ URL(fileURLWithPath: $0) }).first(where: { FileManager.default.fileExists(atPath: $0.path) })
 }
 
 var app = findTarget()
+if dryRun {
+  if let app { print(app.localizedName ?? target) }
+  if let bundleID, let url = applicationURL(), Bundle(url: url)?.bundleIdentifier == bundleID { print(url.path) }
+  exit(0)
+}
+
 if app == nil {
-  let home = FileManager.default.homeDirectoryForCurrentUser.path
-  let candidates = ["/Applications/\(target).app", "/System/Applications/\(target).app", "\(home)/Applications/\(target).app"]
-  if let url = candidates.map({ URL(fileURLWithPath: $0) }).first(where: { FileManager.default.fileExists(atPath: $0.path) }) {
+  if let url = applicationURL() {
     NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration(), completionHandler: nil)
     // The launch only dispatches while the run loop is pumped, so spin it
     // until the app exists and has finished launching.
