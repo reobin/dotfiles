@@ -41,6 +41,20 @@ chrome.commands.onCommand.addListener(async (command) => {
   const action = COMMANDS[command];
   if (!action) return;
 
+  // An app window has no tab strip: its page, Hermes for one, gets the switch.
+  // Window lookups leave app windows out unless asked for them.
+  const focused = await chrome.windows.getLastFocused({
+    populate: true,
+    windowTypes: ["normal", "popup", "app"],
+  });
+  if (focused.type === "app") {
+    const page = focused.tabs.find((tab) => tab.active);
+    if (page && !action.move && !action.byGroup) {
+      await chrome.tabs.sendMessage(page.id, { stepChat: action.offset }).catch(() => {});
+    }
+    return;
+  }
+
   const tabs = await chrome.tabs.query({ currentWindow: true });
   const active = tabs.find((tab) => tab.active);
   if (!active) return;

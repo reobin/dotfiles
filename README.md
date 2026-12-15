@@ -17,7 +17,8 @@ Chromium only wires up through the browser UI.
 
 ### Tab keys
 
-To enable option+i for Inbox and option+c for Chats, put your Hermes hostname
+To enable option+i for Inbox, option+c for Chats, and option+j/k for the next
+and previous chat in the Hermes app window, put your Hermes hostname
 (without `https://` or a path) in `helium/hermes-host`. Run `bash helium/setup`
 after adding, changing, or removing it, then reload the extension and Hermes.
 `./macos/init` also generates the manifest. Both local files are ignored by git.

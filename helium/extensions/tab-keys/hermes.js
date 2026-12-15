@@ -17,3 +17,37 @@ function navigateHermes(event) {
 }
 
 window.addEventListener("keydown", navigateHermes, true);
+
+const keyOf = (row) => row?.closest("[data-session-key]")?.dataset.sessionKey;
+
+let pending = null;
+
+function stepChat(offset) {
+  const rows = [...document.querySelectorAll(".portal-session-row")].filter(
+    (row) => row.getClientRects().length,
+  );
+  if (!rows.length) return;
+
+  const keys = rows.map(keyOf);
+  const current = keyOf(rows.find((row) => row.getAttribute("aria-current") === "page"));
+
+  // Hermes marks the chat it opens a moment after the click, so a quick second
+  // press steps from the chat the first one went to.
+  const base =
+    pending && keys.includes(pending.key) && [pending.from, pending.key].includes(current)
+      ? pending.key
+      : current;
+
+  const index = keys.indexOf(base);
+  const next =
+    index === -1
+      ? offset > 0 ? 0 : rows.length - 1
+      : (index + offset + rows.length) % rows.length;
+
+  pending = { key: keys[next], from: current };
+  rows[next].click();
+}
+
+chrome.runtime.onMessage.addListener((message) => {
+  if (message.stepChat) stepChat(message.stepChat);
+});
