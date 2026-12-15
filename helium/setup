@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+set -eu
+cd "$(dirname "$0")"
+
+host=""
+if [[ -f hermes-host ]]; then
+  host=$(cat hermes-host)
+  if [[ ! "$host" =~ ^[a-zA-Z0-9.-]+$ ]]; then
+    echo "Expected only a hostname in helium/hermes-host" >&2
+    exit 1
+  fi
+fi
+
+cd extensions/tab-keys
+manifest=$(jq --arg host "$host" '
+  if $host == "" then .
+  else .content_scripts = [{matches: ["https://\($host)/*"], js: ["hermes.js"]}]
+  end
+' manifest.base.json)
+printf '%s\n' "$manifest" > manifest.json

@@ -3,3 +3,5 @@ karabiner/.config/karabiner/focus-solo
 karabiner/.config/karabiner/notif
 karabiner/.config/karabiner/tab-hud
 gpui-kit.d.ts
+/helium/extensions/tab-keys/manifest.json
+/helium/hermes-host

@@ -2,6 +2,8 @@
 
 set -eu
 
+bash "$DOTFILES_DIRECTORY/helium/setup"
+
 if ! command -v gh >/dev/null 2>&1; then
   echo "Skipping gh extensions (gh is not installed)" >&2
   return 0
