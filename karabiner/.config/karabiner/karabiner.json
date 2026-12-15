@@ -571,7 +571,7 @@
             ]
           },
           {
-            "description": "Hermes: option+n for new chat",
+            "description": "Hermes: option+n for new chat and option+. to archive it",
             "manipulators": [
               {
                 "conditions": [
@@ -597,6 +597,35 @@
                       "control",
                       "command"
                     ]
+                  }
+                ],
+                "type": "basic"
+              },
+              {
+                "conditions": [
+                  {
+                    "bundle_identifiers": [
+                      "^net\\.imput\\.helium\\.app\\.abpolpelndojfoniiiedkaihjdagfdal$"
+                    ],
+                    "type": "frontmost_application_if"
+                  }
+                ],
+                "from": {
+                  "key_code": "period",
+                  "modifiers": {
+                    "mandatory": [
+                      "option"
+                    ]
+                  }
+                },
+                "to": [
+                  {
+                    "key_code": "period",
+                    "modifiers": [
+                      "control",
+                      "command"
+                    ],
+                    "repeat": false
                   }
                 ],
                 "type": "basic"
