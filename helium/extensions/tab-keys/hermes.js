@@ -18,12 +18,15 @@ function navigateHermes(event) {
 
 window.addEventListener("keydown", navigateHermes, true);
 
-const keyOf = (row) => row?.closest("[data-session-key]")?.dataset.sessionKey;
+// An agent's card opens its lead chat; only its other chats get session rows.
+const keyOf = (row) =>
+  row?.closest("[data-session-key]")?.dataset.sessionKey ??
+  row?.closest('[data-slot="agent-group"]')?.getAttribute("aria-label");
 
 let pending = null;
 
 function stepChat(offset) {
-  const rows = [...document.querySelectorAll(".portal-session-row")].filter(
+  const rows = [...document.querySelectorAll(".portal-agent-chat, .portal-session-row")].filter(
     (row) => row.getClientRects().length,
   );
   if (!rows.length) return;
