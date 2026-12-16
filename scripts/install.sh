@@ -18,7 +18,7 @@ omarchy pkg add isync
 omarchy pkg add slack-desktop
 
 # 2. User-level configs (stow -> $HOME)
-for package in hypr starship mise git nvim stay-awake hex; do
+for package in hypr starship mise git nvim stay-awake; do
   while IFS= read -r -d '' source; do
     target="$HOME/${source#"$DOTFILES/$package/"}"
     if [ -L "$target" ] && [ "$(readlink -- "$target")" = "$source" ]; then
@@ -79,8 +79,8 @@ mise trust ~/.config/mise/config.toml 2>/dev/null || true
 mise upgrade || true
 
 if command -v hex >/dev/null; then
-  stow -R hex
-  systemctl --user enable --now hex-opencode.service
+  install -Dm644 scripts/hex.config.ts "$HOME/.config/hex/hex.config.ts"
+  hex commands check
   if hex status >/dev/null; then
     bash scripts/hex-casing
   fi
