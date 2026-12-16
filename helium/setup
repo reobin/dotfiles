@@ -15,7 +15,7 @@ fi
 cd extensions/tab-keys
 manifest=$(jq --arg host "$host" '
   if $host == "" then .
-  else .content_scripts = [{matches: ["https://\($host)/*"], js: ["hermes.js"]}]
+  else .content_scripts = [{matches: ["https://\($host)/*"], js: ["hermes.js"], run_at: "document_start"}]
   end
 ' manifest.base.json)
 printf '%s\n' "$manifest" > manifest.json

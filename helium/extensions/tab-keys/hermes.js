@@ -18,6 +18,41 @@ function navigateHermes(event) {
 
 window.addEventListener("keydown", navigateHermes, true);
 
+async function findMenuItem(label) {
+  for (let frame = 0; frame < 30; frame++) {
+    const item = [...document.querySelectorAll('[role="menuitem"]')].find(
+      (element) => element.textContent.trim() === label,
+    );
+    if (item) return item;
+    await new Promise(requestAnimationFrame);
+  }
+}
+
+// Hermes's archive shortcut acts on the chat in the main tab even when another
+// tab's chat is open, so an open chat row is archived from its own menu instead.
+// Agent cards open their chat in the main tab, so the shortcut still suits them.
+async function archiveOpenChat(event) {
+  if (event.code !== "Period" || !event.ctrlKey || !event.metaKey || event.altKey || event.shiftKey) return;
+
+  const row = document
+    .querySelector('.portal-session-row[aria-current="page"]')
+    ?.closest("[data-session-key]");
+  if (!row || row.dataset.sessionKey.includes("__hermes-new-session-draft__")) return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (event.repeat) return;
+
+  const { x, y } = row.getBoundingClientRect();
+  row.dispatchEvent(
+    new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: x, clientY: y }),
+  );
+  (await findMenuItem("Archive"))?.click();
+}
+
+// The content script loads at document_start, so this sees the key before Hermes does.
+window.addEventListener("keydown", archiveOpenChat, true);
+
 // An agent's card opens its lead chat; only its other chats get session rows.
 const keyOf = (row) =>
   row?.closest("[data-session-key]")?.dataset.sessionKey ??
