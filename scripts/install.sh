@@ -18,7 +18,7 @@ omarchy pkg add isync
 omarchy pkg add slack-desktop
 
 # 2. User-level configs (stow -> $HOME)
-for package in hypr starship mise git nvim stay-awake; do
+for package in hypr starship mise git nvim rex stay-awake; do
   while IFS= read -r -d '' source; do
     target="$HOME/${source#"$DOTFILES/$package/"}"
     if [ -L "$target" ] && [ "$(readlink -- "$target")" = "$source" ]; then
@@ -52,6 +52,7 @@ for _f in ~/.config/nvim; do
 done
 unset _f _bak
 stow -R nvim       # ~/.config/nvim (LazyVim)
+stow -R rex
 
 stow -R stay-awake
 systemctl --user enable stay-awake-lid.service
