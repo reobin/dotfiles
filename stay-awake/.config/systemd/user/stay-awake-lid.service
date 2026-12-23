@@ -1,5 +1,5 @@
 [Unit]
-Description=Keep the laptop awake with the lid closed on AC while Omarchy Stay Awake is on
+Description=Suspend after 15 minutes on AC with lid closed, no external monitor and Stay Awake off
 PartOf=graphical-session.target
 
 [Service]

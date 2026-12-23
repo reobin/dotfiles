@@ -3,23 +3,38 @@ set -euo pipefail
 
 ac_online=$1
 stay_awake="$HOME/.local/state/omarchy/indicators/stay-awake"
+timeout=900
+deadline=0
+last_suspend_count=
 
-should_inhibit() {
-  [[ -f $stay_awake && -r $ac_online && $(<"$ac_online") == 1 ]]
+should_count_down() {
+  [[ ! -f $stay_awake && -r $ac_online && $(<"$ac_online") == 1 ]] &&
+    omarchy-hw-laptop-closed || return 1
+
+  if omarchy-hw-external-monitors; then
+    return 1
+  else
+    [[ $? == 1 ]]
+  fi
 }
 
-if [[ ${2:-} == --inhibited ]]; then
-  while should_inhibit; do
-    sleep 1
-  done
-  exit 0
-fi
-
 while true; do
-  if should_inhibit; then
-    systemd-inhibit --no-ask-password --what=handle-lid-switch --mode=block \
-      --who='Omarchy Stay Awake' --why='Stay Awake is on while AC is connected' \
-      "$0" "$ac_online" --inhibited
+  if should_count_down; then
+    suspend_count=$(</sys/power/suspend_stats/success)
+    read -r uptime _ </proc/uptime
+    now=${uptime%%.*}
+
+    if (( deadline == 0 )) || [[ $suspend_count != "$last_suspend_count" ]]; then
+      last_suspend_count=$suspend_count
+      deadline=$((now + timeout))
+      echo "Suspending in $timeout seconds unless conditions change"
+    elif (( now >= deadline )); then
+      deadline=0
+      systemctl --no-ask-password --check-inhibitors=yes suspend
+    fi
+  elif (( deadline != 0 )); then
+    deadline=0
+    echo "Suspend countdown cancelled"
   fi
-  sleep 1
+  sleep 5
 done
