@@ -19,3 +19,5 @@ codex/.codex/tmp/
 
 /macos/caddy/Caddyfile
 /macos/caddy/*.env
+local/.local/bin/browse
+/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9]_????????
