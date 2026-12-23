@@ -72,6 +72,9 @@ hyprctl reload
 
 # 5. mise (version manager for gh, node, starship, ...)
 export PATH="$HOME/.local/bin:$PATH"
+if ! command -v rex >/dev/null 2>&1; then
+  curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh -s -- --user
+fi
 if ! command -v mise >/dev/null 2>&1; then
   curl https://mise.run | sh
 fi
