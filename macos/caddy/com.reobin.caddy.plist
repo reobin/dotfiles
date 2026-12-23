@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.reobin.caddy</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>@HOME@/.local/share/caddy/bin/caddy</string>
+        <string>run</string>
+        <string>--config</string>
+        <string>@HOME@/dotfiles/macos/caddy/Caddyfile</string>
+        <string>--envfile</string>
+        <string>@HOME@/.config/caddy/cloudflare.env</string>
+    </array>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardErrorPath</key>
+    <string>@HOME@/Library/Logs/caddy.log</string>
+</dict>
+</plist>

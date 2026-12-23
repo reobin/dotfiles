@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+directory="$HOME/dotfiles/macos/caddy"
+bin="$HOME/.local/share/caddy/bin"
+envfile="$HOME/.config/caddy/cloudflare.env"
+label=com.reobin.caddy
+domain="gui/$(id -u)"
+target="$HOME/Library/LaunchAgents/$label.plist"
+
+if [[ ! -f "$directory/Caddyfile" ]]; then
+  echo "Copy Caddyfile.example to Caddyfile and set the hostname, allowed addresses and upstream." >&2
+  exit 1
+fi
+
+if [[ ! -x "$bin/caddy" ]]; then
+  mkdir -p "$bin"
+  GOBIN="$bin" go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
+  "$bin/xcaddy" build --with github.com/caddy-dns/cloudflare --output "$bin/caddy"
+fi
+
+umask 077
+if [[ ! -s "$envfile" ]]; then
+  mkdir -p "$(dirname "$envfile")"
+  read -rs -p "Cloudflare DNS token: " token
+  echo
+  [[ -n "$token" ]] || exit 1
+  printf "CLOUDFLARE_API_TOKEN=%s\n" "$token" > "$envfile"
+  unset token
+fi
+
+chmod 600 "$envfile"
+"$bin/caddy" validate --config "$directory/Caddyfile" --envfile "$envfile"
+mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
+sed "s#@HOME@#$HOME#g" "$directory/$label.plist" > "$target"
+if launchctl print "$domain/$label" >/dev/null 2>&1; then
+  launchctl bootout "$domain/$label"
+fi
+launchctl bootstrap "$domain" "$target"

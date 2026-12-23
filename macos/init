@@ -24,6 +24,10 @@ brew trust --formula steipete/tap/remindctl
 echo "installing Homebrew packages"
 brew bundle --file "$DOTFILES_DIRECTORY/brew/Brewfile"
 
+if [[ -f "$INSTALL_DIRECTORY/caddy/Caddyfile" ]]; then
+  "$INSTALL_DIRECTORY/caddy/install"
+fi
+
 echo "installing Hermes"
 . "$INSTALL_DIRECTORY/hermes/install"
 

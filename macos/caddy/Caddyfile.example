@@ -1,0 +1,23 @@
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+}
+
+app.example.com {
+	bind tcp4/0.0.0.0
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+
+	@allowed remote_ip 192.0.2.0/24 198.51.100.10
+	handle @allowed {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		abort
+	}
+}
