@@ -15,6 +15,7 @@ CONFIGS=(
   karabiner
   mise
   nvim
+  opencode
   starship
   tmux
   zsh

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+if [[ -e ~/.config/opencode/opencode.jsonc && ! -L ~/.config/opencode/opencode.jsonc ]]; then
+  rm -f ~/.config/opencode/opencode.jsonc
+fi
+
+stow opencode
