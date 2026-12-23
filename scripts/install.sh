@@ -53,7 +53,6 @@ done
 unset _f _bak
 stow -R nvim       # ~/.config/nvim (LazyVim)
 
-stow -R herdr-app  # ~/.config/herdr-app/workbench-corners
 stow -R stay-awake
 systemctl --user enable stay-awake-lid.service
 systemctl --user restart stay-awake-lid.service
