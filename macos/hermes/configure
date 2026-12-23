@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+MODEL="gpt-6-luna"
+PROVIDER="opencode-go"
+FALLBACK="deepseek-v4.1-flash"
+
+hermes config set model.default "$MODEL"
+hermes config set model.provider "$PROVIDER"
+hermes config set fallback_providers "[{\"provider\":\"$PROVIDER\",\"model\":\"$FALLBACK\"}]"
+
+for profile_dir in "$HOME"/.hermes/profiles/*; do
+  [[ -d "$profile_dir" ]] || continue
+  profile="${profile_dir##*/}"
+  hermes -p "$profile" config set model.default "$MODEL"
+  hermes -p "$profile" config set model.provider "$PROVIDER"
+  hermes -p "$profile" config set fallback_providers "[{\"provider\":\"$PROVIDER\",\"model\":\"$FALLBACK\"}]"
+done
